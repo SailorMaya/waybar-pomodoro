@@ -1,0 +1,15 @@
+{
+    "custom/pomodoro": {
+        "exec": "python3 $HOME/.config/waybar/pomodoro/pomodoro.py",
+        "return-type": "json",
+        "interval": 1,
+        "signal": 12,
+        "format": "{}",
+        "tooltip": true,
+        "on-click": "python3 $HOME/.config/waybar/pomodoro/pomodoro-popup.py",
+        "on-click-right": "python3 $HOME/.config/waybar/pomodoro/pomodoro.py toggle; pkill -RTMIN+12 waybar",
+        "on-click-middle": "python3 $HOME/.config/waybar/pomodoro/pomodoro.py skip; pkill -RTMIN+12 waybar",
+        "on-scroll-up": "python3 $HOME/.config/waybar/pomodoro/pomodoro.py up; pkill -RTMIN+12 waybar",
+        "on-scroll-down": "python3 $HOME/.config/waybar/pomodoro/pomodoro.py down; pkill -RTMIN+12 waybar"
+    }
+}
