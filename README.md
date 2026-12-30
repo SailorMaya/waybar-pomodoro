@@ -1,5 +1,7 @@
 # waybar-pomodoro
 
+<img src="assets/banner.png" alt="waybar-pomodoro">
+
 A Pomodoro timer for [Waybar](https://github.com/Alexays/Waybar) on Hyprland. It has a countdown in the bar, a popup with controls and settings, and a big full-window timer.
 
 ## Screenshots
