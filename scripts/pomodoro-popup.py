@@ -2,9 +2,11 @@
 """Pomodoro popup for Waybar: click the timer to open, click again / Esc / click away to close."""
 import json, math, os, subprocess, sys
 
-LS = "/usr/lib/libgtk4-layer-shell.so"
+LS = next((p for p in ("/usr/lib/libgtk4-layer-shell.so", "/usr/lib64/libgtk4-layer-shell.so",
+                        "/usr/lib/x86_64-linux-gnu/libgtk4-layer-shell.so",
+                        "/usr/lib/aarch64-linux-gnu/libgtk4-layer-shell.so") if os.path.exists(p)), None)
 # gtk4-layer-shell has to be loaded before libwayland, so re-run ourselves with it preloaded
-if "--big" not in sys.argv and os.path.exists(LS) and LS not in os.environ.get("LD_PRELOAD", ""):
+if "--big" not in sys.argv and LS and LS not in os.environ.get("LD_PRELOAD", ""):
     env = dict(os.environ, LD_PRELOAD=(LS + " " + os.environ.get("LD_PRELOAD", "")).strip())
     os.execve(sys.executable, [sys.executable] + sys.argv, env)
 
@@ -187,13 +189,15 @@ class Popup(Adw.ApplicationWindow):
         Layer.set_anchor(self, Layer.Edge.LEFT, True)
         x = 8
         cur, mons = hypr_json("cursorpos"), hypr_json("monitors")
+
+        def size(m):                      # logical size; rotated monitors swap width/height
+            w, h = m["width"] / m["scale"], m["height"] / m["scale"]
+            return (h, w) if m.get("transform", 0) % 2 else (w, h)
         if cur and mons:
-            mon = next((m for m in mons if m["x"] <= cur["x"] < m["x"] + m["width"] / m["scale"]
-                        and m["y"] <= cur["y"] < m["y"] + m["height"] / m["scale"]),
+            mon = next((m for m in mons if m["x"] <= cur["x"] < m["x"] + size(m)[0]
+                        and m["y"] <= cur["y"] < m["y"] + size(m)[1]),
                        next((m for m in mons if m.get("focused")), mons[0]))
-            mw = mon["width"] / mon["scale"]
-            if mon["transform"] % 2:
-                mw = mon["height"] / mon["scale"]
+            mw = size(mon)[0]
             x = int(min(max(8, cur["x"] - mon["x"] - WIDTH / 2), mw - WIDTH - 8))
             disp = Gdk.Display.get_default()
             for i in range(disp.get_monitors().get_n_items()):
@@ -280,6 +284,10 @@ class Popup(Adw.ApplicationWindow):
         every, done_in_set = s["cfg"]["every"], s["cycle"] % s["cfg"]["every"]
         if s["phase"] == "long":
             done_in_set = every
+        self.ring.queue_draw()
+        if getattr(self, "_dots", None) == (every, done_in_set):   # refresh runs 4x a second
+            return True
+        self._dots = (every, done_in_set)
         child = self.dots.get_first_child()
         while child:
             nxt = child.get_next_sibling()

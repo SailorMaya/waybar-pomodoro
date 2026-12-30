@@ -65,9 +65,11 @@ def locked():
     with open(STATE + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = load()
+        before = json.dumps(s, sort_keys=True)
         yield s
         tick(s)
-        save(s)
+        if json.dumps(s, sort_keys=True) != before:    # Waybar polls every second: don't rewrite an unchanged file
+            save(s)
 
 
 def refresh_bar():
