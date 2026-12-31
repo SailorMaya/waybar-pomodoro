@@ -7,8 +7,17 @@ LS = next((p for p in ("/usr/lib/libgtk4-layer-shell.so", "/usr/lib64/libgtk4-la
                         "/usr/lib/aarch64-linux-gnu/libgtk4-layer-shell.so") if os.path.exists(p)), None)
 # gtk4-layer-shell has to be loaded before libwayland, so re-run ourselves with it preloaded
 if "--big" not in sys.argv and LS and LS not in os.environ.get("LD_PRELOAD", ""):
-    env = dict(os.environ, LD_PRELOAD=(LS + " " + os.environ.get("LD_PRELOAD", "")).strip())
+    env = dict(os.environ, LD_PRELOAD=(LS + " " + os.environ.get("LD_PRELOAD", "")).strip(),
+               LAYER_SHELL_ORIG_PRELOAD=os.environ.get("LD_PRELOAD", ""))
     os.execve(sys.executable, [sys.executable] + sys.argv, env)
+if "LAYER_SHELL_ORIG_PRELOAD" in os.environ:
+    # Loaded at startup now. Don't pass it on to the programs this script starts (hyprctl & co.):
+    # it would load GTK4 into each of them.
+    _orig_preload = os.environ.pop("LAYER_SHELL_ORIG_PRELOAD")
+    if _orig_preload:
+        os.environ["LD_PRELOAD"] = _orig_preload
+    else:
+        os.environ.pop("LD_PRELOAD", None)
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import pomodoro as P  # noqa: E402
